@@ -1,22 +1,32 @@
-"""Sandbox entrypoint for predicted-stocks-week-01.
+"""Offline sandbox entry point.
 
-The grading sandbox is offline and takes no secrets: the only scored
-artifact is PREDICTED.json, the bind-by-receipt file linking this entry
-to the fresh predicted.gg agent. Copy it byte-for-byte to /output.
-The live trading bot (bot.py) runs on the entrant's own machine.
+Copies the bundled PREDICTED.json to the output directory so the
+runner can collect it after execution.
 """
 
-import os
+from pathlib import Path
 import shutil
 
 
-def main():
-    here = os.path.dirname(os.path.abspath(__file__))
-    source = os.path.join(here, "PREDICTED.json")
-    if not os.path.exists(source):
-        source = "/bot/PREDICTED.json"
-    os.makedirs("/output", exist_ok=True)
-    shutil.copyfile(source, "/output/PREDICTED.json")
+def locate_prediction() -> Path:
+    """Return the first available PREDICTED.json location."""
+    beside_this_file = Path(__file__).resolve().parent / "PREDICTED.json"
+    fallback = Path("/bot/PREDICTED.json")
+
+    for candidate in (beside_this_file, fallback):
+        if candidate.is_file():
+            return candidate
+
+    raise FileNotFoundError(
+        "PREDICTED.json was not found next to main.py or at /bot/PREDICTED.json"
+    )
+
+
+def main() -> None:
+    source = locate_prediction()
+    output_dir = Path("/output")
+    output_dir.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(source, output_dir / "PREDICTED.json")
 
 
 if __name__ == "__main__":
